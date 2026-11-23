@@ -274,7 +274,7 @@ clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ChecksForGame" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame/ChecksForGameClip" unique_id=1077892383 node_paths=PackedStringArray("progress_bar", "progress_label", "progress_bar_container")]
+[node name="ChecksForGame" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame/ChecksForGameClip" unique_id=1077892383 node_paths=PackedStringArray("progress_bar", "progress_label", "progress_bar_container", "game_name_container")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -285,14 +285,17 @@ size_flags_horizontal = 3
 text = "Game"
 label_settings = SubResource("LabelSettings_1wygh")
 horizontal_alignment = 1
+vertical_alignment = 2
 clip_text = true
 text_overrun_behavior = 3
 script = ExtResource("9_2677c")
 text_format = "{3}"
 show_in_test_mode = true
+shrink_font_to_fit = true
 progress_bar = NodePath("../../PerGameProgressMargin/PerGameProgressBorder/PerGameProgressBar")
 progress_label = NodePath("../../PerGameChecks")
 progress_bar_container = NodePath("../../PerGameProgressMargin")
+game_name_container = NodePath("..")
 metadata/_custom_type_script = "uid://0l21ip80m8v4"
 
 [node name="PerGameProgressMargin" type="MarginContainer" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame"]
