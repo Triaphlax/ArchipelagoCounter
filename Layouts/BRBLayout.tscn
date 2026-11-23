@@ -265,6 +265,7 @@ label_settings = SubResource("LabelSettings_1wygh")
 horizontal_alignment = 1
 script = ExtResource("9_2677c")
 text_format = "{3}"
+show_in_test_mode = true
 metadata/_custom_type_script = "uid://0l21ip80m8v4"
 
 [node name="AdvancedTimer" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame" unique_id=1585768932]
@@ -274,6 +275,7 @@ text = "00:00:00"
 label_settings = SubResource("LabelSettings_63p2b")
 horizontal_alignment = 1
 script = ExtResource("10_tfsgp")
+show_in_test_mode = true
 
 [node name="Confetti" type="GPUParticles2D" parent="." unique_id=804432263]
 material = SubResource("CanvasItemMaterial_k6vjj")

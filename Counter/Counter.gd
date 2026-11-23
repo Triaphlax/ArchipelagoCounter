@@ -10,10 +10,12 @@ signal too_many_connections(active_players: Array)
 signal normal_connections_again(active_players: Array)
 ## Signal bus equivalent
 signal broadcast(message: String, args: Dictionary)
+signal test_mode_changed
 
 var settings: Settings
 
 var initialized := false
+var test_mode_active := false
 
 var items: Dictionary[String, int] = {}
 var checks := 0
@@ -62,6 +64,10 @@ func _process(delta: float) -> void:
 func pause_timers() -> void:
 	timers_paused = true
 	flush_save()
+
+func toggle_test_mode() -> void:
+	test_mode_active = not test_mode_active
+	test_mode_changed.emit()
 
 
 func _ready():

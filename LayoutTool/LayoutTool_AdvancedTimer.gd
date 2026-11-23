@@ -2,18 +2,21 @@ class_name LayoutTool_AdvancedTimer
 extends Label
 
 @export_multiline var text_format := "{0}"
+@export var show_in_test_mode := false
 var game := ""
 
 func _ready():
 	Counter.timer_update.connect(update)
 	Counter.active_player_changed.connect(change_game)
+	Counter.test_mode_changed.connect(update)
+	update()
 	await Counter.loaded()
 	update()
 
 
 func update():
 	if game == "":
-		text = ""
+		text = "00:00:00" if Counter.test_mode_active and show_in_test_mode else ""
 		return
 	
 	var time: float = Counter.save.game_timer[game] if game in Counter.save.game_timer else 0.0

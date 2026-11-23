@@ -1,11 +1,15 @@
 class_name LayoutTool_CheckCounterPerGame
 extends LayoutTool_CheckCounter
 
+@export var show_in_test_mode := false
+
 var game := ""
 
 func _ready():
 	Counter.update.connect(update)
 	Counter.active_player_changed.connect(change_game)
+	Counter.test_mode_changed.connect(update)
+	update()
 	await Counter.loaded()
 	update()
 
@@ -15,7 +19,11 @@ func setGame(pgame):
 
 func update():
 	if game not in Counter.playerNames:
-		modulate.a = 0.0
+		if Counter.test_mode_active and show_in_test_mode:
+			modulate.a = 1.0
+			text = text_format.format([0, 0, "", "Game"])
+		else:
+			modulate.a = 0.0
 	else:
 		modulate.a = 1.0
 		update_text(Counter.game_checks[game], Counter.total_game_checks[game])
