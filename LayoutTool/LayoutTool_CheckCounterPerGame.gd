@@ -2,6 +2,9 @@ class_name LayoutTool_CheckCounterPerGame
 extends LayoutTool_CheckCounter
 
 @export var show_in_test_mode := false
+@export var progress_bar: ProgressBar
+@export var progress_label: Label
+@export var progress_bar_container: Control
 
 var game := ""
 
@@ -19,23 +22,31 @@ func setGame(pgame):
 	update()
 
 func update():
+	var display_game := ""
 	if Counter.test_mode_active and show_in_test_mode and Counter.test_game_slot != "":
+		display_game = Counter.test_game_slot
+	elif game in Counter.playerNames:
+		display_game = game
+
+	if display_game != "":
 		modulate.a = 1.0
-		text = text_format.format([
-			0,
-			0,
-			Counter.test_game_slot,
-			get_full_game_name(Counter.test_game_slot)
-		])
-	elif game not in Counter.playerNames:
-		if Counter.test_mode_active and show_in_test_mode:
-			modulate.a = 1.0
-			text = text_format.format([0, 0, "", "Game"])
+		if display_game == game:
+			update_text(Counter.game_checks.get(game, 0), Counter.total_game_checks.get(game, 0))
 		else:
-			modulate.a = 0.0
-	else:
+			text = text_format.format([
+				0,
+				0,
+				display_game,
+				get_full_game_name(display_game)
+			])
+		update_progress_display(display_game, true)
+	elif Counter.test_mode_active and show_in_test_mode:
 		modulate.a = 1.0
-		update_text(Counter.game_checks[game], Counter.total_game_checks[game])
+		text = text_format.format([0, 0, "", "Game"])
+		update_progress_display("", true)
+	else:
+		modulate.a = 0.0
+		update_progress_display("", false)
 
 func update_text(checks: int, total_checks: int):
 	var total_checks_digits := len(str(total_checks))
@@ -61,6 +72,45 @@ func get_full_game_name(slot_name: String) -> String:
 		"SRCW":
 			full_game_name = "Sonic Racing CrossWorlds"
 	return full_game_name
+
+func update_progress_display(slot_name: String, is_visible: bool) -> void:
+	if progress_bar == null or progress_label == null or progress_bar_container == null:
+		return
+
+	progress_bar_container.visible = (
+		game in Counter.playerNames
+		or (Counter.test_mode_active and show_in_test_mode)
+	)
+	progress_bar.modulate.a = 1.0 if is_visible else 0.0
+	progress_label.modulate.a = 1.0 if is_visible else 0.0
+
+	if not is_visible:
+		progress_bar.value = 0.0
+		progress_label.text = ""
+		return
+
+	var checks: int = Counter.game_checks.get(slot_name, 0)
+	var total_checks: int = Counter.total_game_checks.get(slot_name, 0)
+	var percentage_tenths := 0
+	if total_checks > 0:
+		percentage_tenths = roundi(float(checks) / float(total_checks) * 1000.0)
+
+	var digit_count := maxi(5, len(str(total_checks)))
+	var checks_text := str(checks).pad_zeros(digit_count)
+	var total_checks_text := str(total_checks).pad_zeros(digit_count)
+	var percentage_text := str(int(percentage_tenths / 10)).pad_zeros(2)
+	percentage_text += ".{0}".format([percentage_tenths % 10])
+
+	progress_bar.value = clampf(
+		float(percentage_tenths) / 10.0,
+		progress_bar.min_value,
+		progress_bar.max_value
+	)
+	progress_label.text = "{0} / {1} ({2}%)".format([
+		checks_text,
+		total_checks_text,
+		percentage_text
+	])
 
 func change_game(active_players: Array):
 	var player_count = active_players.size()
