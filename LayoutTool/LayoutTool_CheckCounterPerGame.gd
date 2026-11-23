@@ -9,6 +9,7 @@ func _ready():
 	Counter.update.connect(update)
 	Counter.active_player_changed.connect(change_game)
 	Counter.test_mode_changed.connect(update)
+	Counter.test_game_changed.connect(update)
 	update()
 	await Counter.loaded()
 	update()
@@ -18,7 +19,15 @@ func setGame(pgame):
 	update()
 
 func update():
-	if game not in Counter.playerNames:
+	if Counter.test_mode_active and show_in_test_mode and Counter.test_game_slot != "":
+		modulate.a = 1.0
+		text = text_format.format([
+			0,
+			0,
+			Counter.test_game_slot,
+			get_full_game_name(Counter.test_game_slot)
+		])
+	elif game not in Counter.playerNames:
 		if Counter.test_mode_active and show_in_test_mode:
 			modulate.a = 1.0
 			text = text_format.format([0, 0, "", "Game"])
@@ -35,19 +44,23 @@ func update_text(checks: int, total_checks: int):
 	percent = percent.pad_zeros(2)
 	percent = percent.pad_decimals(2)
 
-	var full_game_name: String = Counter.settings.games.get(game, game)
-	match game:
+	var full_game_name := get_full_game_name(game)
+
+	#var cpm := str(60.0 * (float(checks) / Counter.save.timer))
+	#cpm = cpm.pad_decimals(4)
+
+	text = text_format.format([checks, total_checks, game, full_game_name])
+
+func get_full_game_name(slot_name: String) -> String:
+	var full_game_name: String = Counter.settings.games.get(slot_name, slot_name)
+	match slot_name:
 		"OoT":
 			full_game_name = "Ocarina of Time"
 		"MonkeyBall":
 			full_game_name = "Monkeyed Ball 2: Witty Subtitle"
 		"SRCW":
 			full_game_name = "Sonic Racing CrossWorlds"
-	
-	#var cpm := str(60.0 * (float(checks) / Counter.save.timer))
-	#cpm = cpm.pad_decimals(4)
-	
-	text = text_format.format([checks, total_checks, game, full_game_name])
+	return full_game_name
 
 func change_game(active_players: Array):
 	var player_count = active_players.size()

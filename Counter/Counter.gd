@@ -11,11 +11,13 @@ signal normal_connections_again(active_players: Array)
 ## Signal bus equivalent
 signal broadcast(message: String, args: Dictionary)
 signal test_mode_changed
+signal test_game_changed
 
 var settings: Settings
 
 var initialized := false
 var test_mode_active := false
+var test_game_slot := ""
 
 var items: Dictionary[String, int] = {}
 var checks := 0
@@ -68,6 +70,10 @@ func pause_timers() -> void:
 func toggle_test_mode() -> void:
 	test_mode_active = not test_mode_active
 	test_mode_changed.emit()
+
+func set_test_game_slot(slot_name: String) -> void:
+	test_game_slot = slot_name
+	test_game_changed.emit()
 
 
 func _ready():

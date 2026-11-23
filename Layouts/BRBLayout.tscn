@@ -189,7 +189,8 @@ size_flags_stretch_ratio = 4.55
 
 [node name="ConnectionStats" type="VBoxContainer" parent="VBoxContainer/HBoxContainer" unique_id=483834115]
 layout_mode = 2
-size_flags_horizontal = 3
+custom_minimum_size = Vector2(380, 0)
+size_flags_horizontal = 0
 alignment = 2
 
 [node name="Global" type="VBoxContainer" parent="VBoxContainer/HBoxContainer/ConnectionStats" unique_id=1307045931]
@@ -257,12 +258,25 @@ text = "Connected to:"
 label_settings = SubResource("LabelSettings_ConnectedTo")
 horizontal_alignment = 1
 
-[node name="ChecksForGame" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame" unique_id=1077892383]
+[node name="ChecksForGameClip" type="Control" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame"]
+custom_minimum_size = Vector2(0, 48)
+clip_contents = true
 layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ChecksForGame" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame/ChecksForGameClip" unique_id=1077892383]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 size_flags_horizontal = 3
 text = "Game"
 label_settings = SubResource("LabelSettings_1wygh")
 horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 script = ExtResource("9_2677c")
 text_format = "{3}"
 show_in_test_mode = true
