@@ -8,9 +8,17 @@ var receiver_id := 0
 var location_id := 0
 var item_id := 0
 var flags := 0
+var sender_name := ""
+var receiver_name := ""
+var location_name := ""
+var item_name := ""
 
 static func from_json(json) -> LogMessage:
 	var obj := LogMessage_Item.new(json["unixt"], json["time"], json["sender"], json["receiver"], json["location"], json["item"], json["flags"])
+	obj.sender_name = json.get("sender_name", "")
+	obj.receiver_name = json.get("receiver_name", "")
+	obj.location_name = json.get("location_name", "")
+	obj.item_name = json.get("item_name", "")
 	return obj
 
 
@@ -29,9 +37,14 @@ func to_json() -> Dictionary:
 		"type": "item",
 		"time": timestamp,
 		"unixt": unix_timestamp,
+		"iso_timestamp": Time.get_datetime_string_from_unix_time(unix_timestamp) + "Z",
 		"sender": sender_id,
 		"receiver": receiver_id,
 		"location": location_id,
 		"item": item_id,
 		"flags": flags,
+		"sender_name": sender_name,
+		"receiver_name": receiver_name,
+		"location_name": location_name,
+		"item_name": item_name,
 	}

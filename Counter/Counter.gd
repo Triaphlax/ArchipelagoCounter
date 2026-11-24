@@ -32,6 +32,9 @@ var save: Save
 var active_players: Array = []
 var global_timer_started := false
 var timers_paused := false
+var summary_file: FileAccess
+var summary_finalized := true
+var summary_last_game := ""
 
 var checksums := {}
 var playerNames: Array = []
@@ -216,6 +219,8 @@ func update_received(update: Socket.Update):
 	if update is Socket.Update_Player:
 		var up := update as Socket.Update_Player
 		if up.update_type == Socket.Update_Player.Player_Update_Type.Join:
+			if not global_timer_started:
+				start_summary()
 			global_timer_started = true
 			var slot_name := get_slot_from_id(up.slot)
 			var global_fraction: float = save.timer - floor(save.timer)
@@ -269,10 +274,94 @@ func log_update(update: Socket.Update):
 	if log_object == null:
 		return
 	
+	if log_object is LogMessage_Item:
+		var item := log_object as LogMessage_Item
+		populate_item_names(item)
+		append_item_summary(item)
+
 	process_log_entry(log_object)
 	
 	save.log.append(log_object)
 	log.emit(log_object)
+
+
+func start_summary() -> void:
+	var summary_directory := OS.get_executable_path().get_base_dir().path_join("Backups").path_join("Summaries")
+	if not DirAccess.dir_exists_absolute(summary_directory):
+		var directory_error := DirAccess.make_dir_recursive_absolute(summary_directory)
+		if directory_error != OK:
+			push_error("Could not create summary directory '{0}': {1}".format([summary_directory, error_string(directory_error)]))
+			return
+
+	var timestamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var summary_path := summary_directory.path_join("Summary_{0}.txt".format([timestamp]))
+	var suffix := 1
+	while FileAccess.file_exists(summary_path):
+		summary_path = summary_directory.path_join("Summary_{0}_{1}.txt".format([timestamp, suffix]))
+		suffix += 1
+
+	summary_file = FileAccess.open(summary_path, FileAccess.WRITE)
+	if summary_file == null:
+		push_error("Could not create summary file '{0}': {1}".format([summary_path, error_string(FileAccess.get_open_error())]))
+		return
+
+	summary_last_game = ""
+	summary_finalized = false
+
+
+func append_item_summary(item: LogMessage_Item) -> void:
+	if summary_finalized or summary_file == null:
+		return
+
+	var sender_slot := get_slot_from_id(item.sender_id)
+	var game_name := sender_slot
+	if sender_slot != "Someone" and settings.games.has(sender_slot):
+		game_name = settings.games[sender_slot]
+	if game_name != summary_last_game:
+		summary_file.store_line("# {0}".format([game_name]))
+		summary_last_game = game_name
+
+	var location := item.location_name if not item.location_name.is_empty() else "ID {0}".format([item.location_id])
+	var item_name := item.item_name if not item.item_name.is_empty() else "ID {0}".format([item.item_id])
+	var receiver := item.receiver_name if not item.receiver_name.is_empty() else "ID {0}".format([item.receiver_id])
+	var icon_prefix := ""
+	if (item.flags & 1) != 0:
+		icon_prefix = ":small_red_triangle:"
+	elif (item.flags & 2) != 0:
+		icon_prefix = ":small_blue_diamond:"
+	else:
+		icon_prefix = "-# :black_small_square:"
+
+	summary_file.store_line("{0} **{1}** - {2} for _{3}_".format([icon_prefix, location, item_name, receiver]))
+	summary_file.flush()
+	if summary_file.get_error() != OK:
+		push_error("Could not write an item to the active summary: {0}".format([error_string(summary_file.get_error())]))
+
+
+func finalize_summary() -> void:
+	summary_finalized = true
+	if summary_file != null:
+		summary_file.flush()
+		summary_file.close()
+		summary_file = null
+
+
+func populate_item_names(item: LogMessage_Item) -> void:
+	var sender_slot := get_slot_from_id(item.sender_id)
+	if item.sender_name.is_empty() and sender_slot != "Someone":
+		item.sender_name = get_player_name_from_id(item.sender_id)
+	if item.location_name.is_empty() and settings.games.has(sender_slot):
+		var sender_game: String = settings.games[sender_slot]
+		if location_lookup.has(sender_game):
+			item.location_name = get_location_name_from_id(item.sender_id, item.location_id)
+
+	var receiver_slot := get_slot_from_id(item.receiver_id)
+	if item.receiver_name.is_empty() and receiver_slot != "Someone":
+		item.receiver_name = get_player_name_from_id(item.receiver_id)
+	if item.item_name.is_empty() and settings.games.has(receiver_slot):
+		var receiver_game: String = settings.games[receiver_slot]
+		if item_lookup.has(receiver_game):
+			item.item_name = get_item_name_from_id(item.receiver_id, item.item_id)
 
 
 func get_player_name_from_id(id: int) -> String:
@@ -344,6 +433,7 @@ func on_load():
 
 
 func on_quit():
+	finalize_summary()
 	flush_save()
 
 
@@ -367,6 +457,8 @@ func load_save():
 
 func process_save():
 	for log in save.log:
+		if log is LogMessage_Item:
+			populate_item_names(log as LogMessage_Item)
 		process_log_entry(log)
 
 

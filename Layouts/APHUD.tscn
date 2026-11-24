@@ -48,6 +48,26 @@ func _on_pressed():
 	Counter.toggle_test_mode()
 "
 
+[sub_resource type="GDScript" id="GDScript_stop_summary"]
+resource_name = "StopAndCreateSummary"
+script/source = "extends Button
+
+var has_been_pressed := false
+
+func _ready():
+	pressed.connect(_on_pressed)
+	Counter.active_player_changed.connect(_update_availability)
+	_update_availability(Counter.active_players)
+
+func _on_pressed():
+	has_been_pressed = true
+	Counter.finalize_summary()
+	Counter.pause_timers()
+
+func _update_availability(active_players: Array):
+	disabled = not Counter.global_timer_started or not active_players.is_empty() or has_been_pressed
+"
+
 [sub_resource type="GDScript" id="GDScript_cycle_game_name"]
 script/source = "extends Button
 
@@ -160,6 +180,11 @@ script = SubResource("GDScript_cgymg")
 layout_mode = 2
 text = "Pause Timers"
 script = SubResource("GDScript_norcx")
+
+[node name="StopCreateSummary" type="Button" parent="VBoxContainer/VSplitContainer/TabContainer/Dashboard/CenterContainer/DashboardPadding/HFlowContainer/ButtonContainer" unique_id=1009051053]
+layout_mode = 2
+text = "Stop & Create Summary"
+script = SubResource("GDScript_stop_summary")
 
 [node name="ToggleTestMode" type="Button" parent="VBoxContainer/VSplitContainer/TabContainer/Dashboard/CenterContainer/DashboardPadding/HFlowContainer/ButtonContainer" unique_id=1009051051]
 layout_mode = 2
