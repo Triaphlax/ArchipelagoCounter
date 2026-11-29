@@ -140,16 +140,6 @@ size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_oohc0")
 script = ExtResource("2_1uph0")
 label = NodePath("RichTextLabel")
-initial_text = "Sample log entry 01
-Sample log entry 02
-Sample log entry 03
-Sample log entry 04
-Sample log entry 05
-Sample log entry 06
-Sample log entry 07
-Sample log entry 08
-Sample log entry 09
-Sample log entry 10"
 
 [node name="RichTextLabel" type="RichTextLabel" parent="VBoxContainer/HBoxContainer2/LogContainer" unique_id=1284570937]
 layout_mode = 2
@@ -157,18 +147,9 @@ theme_override_constants/paragraph_separation = 4
 theme_override_font_sizes/normal_font_size = 20
 theme_override_font_sizes/bold_font_size = 20
 bbcode_enabled = true
-text = "Sample log entry 01
-Sample log entry 02
-Sample log entry 03
-Sample log entry 04
-Sample log entry 05
-Sample log entry 06
-Sample log entry 07
-Sample log entry 08
-Sample log entry 09
-Sample log entry 10"
 scroll_following = true
 vertical_alignment = 2
+justification_flags = 161
 
 [node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/HBoxContainer2" unique_id=446580733]
 layout_mode = 2
