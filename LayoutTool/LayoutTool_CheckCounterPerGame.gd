@@ -79,29 +79,6 @@ func update_text(checks: int, total_checks: int):
 
 	text = text_format.format([checks, total_checks, game, full_game_name])
 
-func get_full_game_name(slot_name: String) -> String:
-	var full_game_name: String = Counter.settings.games.get(slot_name, slot_name)
-	match slot_name:
-		"Celeste":
-			full_game_name = "Celeste"
-		"DOOM":
-			full_game_name = "DOOM"
-		"KH2":
-			full_game_name = "Kingdom Hearts II"
-		"LADX":
-			full_game_name = "Link's Awakening DX"
-		"MKDD":
-			full_game_name = "Mario Kart: Double Dash!!"
-		"MM":
-			full_game_name = "Majora's Mask"
-		"OoT":
-			full_game_name = "Ocarina of Time"
-		"MonkeyBall":
-			full_game_name = "Monkeyed Ball 2: Witty Subtitle"
-		"SRCW":
-			full_game_name = "Sonic Racing CrossWorlds"
-	return full_game_name
-
 func get_game_name_for_display(slot_name: String) -> String:
 	if shrink_font_to_fit:
 		match slot_name:
@@ -113,7 +90,7 @@ func get_game_name_for_display(slot_name: String) -> String:
 				return "Simon Tatham's Portable\nPuzzle Collection"
 			"MonkeyBall":
 				return "Monkeyed Ball 2:\nWitty Subtitle"
-	return get_full_game_name(slot_name)
+	return Counter.get_full_game_name(slot_name)
 
 func _update_game_name_height(slot_name: String) -> void:
 	if not shrink_font_to_fit or game_name_container == null:

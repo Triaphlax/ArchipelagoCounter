@@ -315,9 +315,10 @@ func append_item_summary(item: LogMessage_Item) -> void:
 
 	var sender_slot := get_slot_from_id(item.sender_id)
 	var game_name := sender_slot
-	if sender_slot != "Someone" and settings.games.has(sender_slot):
-		game_name = settings.games[sender_slot]
+	if sender_slot != "Someone":
+		game_name = get_full_game_name(sender_slot)
 	if game_name != summary_last_game:
+		summary_file.store_line("")
 		summary_file.store_line("# {0}".format([game_name]))
 		summary_last_game = game_name
 
@@ -378,6 +379,30 @@ func get_game_from_slot(id: int) -> String:
 		game_lookup[id] = settings.games[slot_name]
 	
 	return game_lookup[id]
+
+
+func get_full_game_name(slot_name: String) -> String:
+	var full_game_name: String = settings.games.get(slot_name, slot_name)
+	match slot_name:
+		"Celeste":
+			full_game_name = "Celeste"
+		"DOOM":
+			full_game_name = "DOOM"
+		"KH2":
+			full_game_name = "Kingdom Hearts II"
+		"LADX":
+			full_game_name = "Link's Awakening DX"
+		"MKDD":
+			full_game_name = "Mario Kart: Double Dash!!"
+		"MM":
+			full_game_name = "Majora's Mask"
+		"OoT":
+			full_game_name = "Ocarina of Time"
+		"MonkeyBall":
+			full_game_name = "Monkeyed Ball 2: Witty Subtitle"
+		"SRCW":
+			full_game_name = "Sonic Racing CrossWorlds"
+	return full_game_name
 
 
 func get_slot_id_from_name(name: String) -> int:
