@@ -2,6 +2,7 @@ extends Node
 
 signal update
 signal timer_update
+signal timers_pause_state_changed
 signal log(log_message: LogMessage)
 signal load_complete
 signal pre_save
@@ -67,8 +68,20 @@ func _process(delta: float) -> void:
 
 
 func pause_timers() -> void:
-	timers_paused = true
-	flush_save()
+	set_timers_paused(true)
+
+
+func toggle_timers_paused() -> void:
+	set_timers_paused(not timers_paused)
+
+
+func set_timers_paused(paused: bool) -> void:
+	var state_changed := timers_paused != paused
+	timers_paused = paused
+	if timers_paused:
+		flush_save()
+	if state_changed:
+		timers_pause_state_changed.emit()
 
 func toggle_test_mode() -> void:
 	test_mode_active = not test_mode_active

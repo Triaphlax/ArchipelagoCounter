@@ -34,8 +34,16 @@ func _ready():
 script/source = "extends Button
 
 func _ready():
-	pressed.connect(Counter.pause_timers)
+	pressed.connect(Counter.toggle_timers_paused)
+	Counter.timers_pause_state_changed.connect(_update_state)
+	Counter.active_player_changed.connect(_update_state)
+	Counter.too_many_connections.connect(_update_state)
+	Counter.load_complete.connect(_update_state)
+	_update_state()
 
+func _update_state(_active_players: Array = []):
+	text = \"Unpause timers\" if Counter.timers_paused else \"Pause Timers\"
+	disabled = not Counter.global_timer_started and not Counter.timers_paused
 "
 
 [sub_resource type="GDScript" id="GDScript_test_mode"]
