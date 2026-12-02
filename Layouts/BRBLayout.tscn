@@ -51,13 +51,6 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_PerGameProgressFill"]
-bg_color = Color(0, 0.50980395, 0.79607844, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
 [sub_resource type="LabelSettings" id="LabelSettings_TotalChecks"]
 font_size = 30
 
@@ -70,6 +63,13 @@ shadow_offset = Vector2(-2, 2)
 
 [sub_resource type="LabelSettings" id="LabelSettings_1wygh"]
 font_size = 39
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_PerGameProgressFill"]
+bg_color = Color(0, 0.50980395, 0.79607844, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="LabelSettings" id="LabelSettings_63p2b"]
 font = ExtResource("4_gccbt")
@@ -176,8 +176,8 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 4.55
 
 [node name="ConnectionStats" type="VBoxContainer" parent="VBoxContainer/HBoxContainer" unique_id=483834115]
-layout_mode = 2
 custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
 size_flags_horizontal = 0
 alignment = 2
 
@@ -239,8 +239,8 @@ script = ExtResource("21_1kbda")
 layout_mode = 2
 size_flags_vertical = 3
 size_flags_stretch_ratio = 0.6
-alignment = 1
 theme_override_constants/separation = 4
+alignment = 1
 
 [node name="ConnectedTo" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame" unique_id=525191532]
 layout_mode = 2
@@ -249,9 +249,9 @@ text = "Connected to:"
 label_settings = SubResource("LabelSettings_ConnectedTo")
 horizontal_alignment = 1
 
-[node name="ChecksForGameClip" type="Control" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame"]
-custom_minimum_size = Vector2(0, 48)
+[node name="ChecksForGameClip" type="Control" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame" unique_id=488949160]
 clip_contents = true
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -270,37 +270,34 @@ vertical_alignment = 2
 clip_text = true
 text_overrun_behavior = 3
 script = ExtResource("9_2677c")
-text_format = "{3}"
 show_in_test_mode = true
-shrink_font_to_fit = true
 progress_bar = NodePath("../../PerGameProgressMargin/PerGameProgressBorder/PerGameProgressBar")
 progress_label = NodePath("../../PerGameChecks")
 progress_bar_container = NodePath("../../PerGameProgressMargin")
 game_name_container = NodePath("..")
+shrink_font_to_fit = true
+text_format = "{3}"
 metadata/_custom_type_script = "uid://0l21ip80m8v4"
 
-[node name="PerGameProgressMargin" type="MarginContainer" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame"]
+[node name="PerGameProgressMargin" type="MarginContainer" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame" unique_id=210751511]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_right = 16
 
-[node name="PerGameProgressBorder" type="PanelContainer" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame/PerGameProgressMargin"]
+[node name="PerGameProgressBorder" type="PanelContainer" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame/PerGameProgressMargin" unique_id=1284514442]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_TotalChecksProgressBorder")
 
-[node name="PerGameProgressBar" type="ProgressBar" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame/PerGameProgressMargin/PerGameProgressBorder"]
+[node name="PerGameProgressBar" type="ProgressBar" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame/PerGameProgressMargin/PerGameProgressBorder" unique_id=792630160]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_TotalChecksProgressBackground")
 theme_override_styles/fill = SubResource("StyleBoxFlat_PerGameProgressFill")
-min_value = 0.0
-max_value = 100.0
-value = 0.0
 show_percentage = false
 
-[node name="PerGameChecks" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame"]
+[node name="PerGameChecks" type="Label" parent="VBoxContainer/HBoxContainer/ConnectionStats/PerGame" unique_id=1674096066]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "00000 / 00000 (00.0%)"
