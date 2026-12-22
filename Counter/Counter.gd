@@ -36,6 +36,8 @@ var timers_paused := false
 var summary_file: FileAccess
 var summary_finalized := true
 var summary_last_game := ""
+var summary_connected_games: Array[String] = []
+var summary_games_with_checks: Array[String] = []
 
 var checksums := {}
 var playerNames: Array = []
@@ -93,6 +95,9 @@ func set_test_game_slot(slot_name: String) -> void:
 
 
 func _ready():
+	if OS.get_cmdline_user_args().has("--summary-tests"):
+		return
+
 	tree_exiting.connect(on_quit)
 	print("Loading settings and save...")
 	on_load()
@@ -167,6 +172,8 @@ func process_connected(packet):
 	if playerNames == []:
 		for player in players:
 			playerNames.append(player.alias)
+
+	record_summary_connection(get_slot_from_id(slot_id))
 	
 	slot_data[get_slot_from_id(slot_id)] = packet["slot_data"]
 	
@@ -236,6 +243,7 @@ func update_received(update: Socket.Update):
 				start_summary()
 			global_timer_started = true
 			var slot_name := get_slot_from_id(up.slot)
+			record_summary_connection(slot_name)
 			var global_fraction: float = save.timer - floor(save.timer)
 			save.game_timer[slot_name] = floor(save.game_timer.get(slot_name, 0.0)) + global_fraction
 			active_players.append(up.slot)
@@ -320,6 +328,13 @@ func start_summary() -> void:
 
 	summary_last_game = ""
 	summary_finalized = false
+	summary_connected_games.clear()
+	summary_games_with_checks.clear()
+
+
+func record_summary_connection(slot_name: String) -> void:
+	if not slot_name.is_empty() and slot_name != "Someone" and slot_name not in summary_connected_games:
+		summary_connected_games.append(slot_name)
 
 
 func append_item_summary(item: LogMessage_Item) -> void:
@@ -327,6 +342,13 @@ func append_item_summary(item: LogMessage_Item) -> void:
 		return
 
 	var sender_slot := get_slot_from_id(item.sender_id)
+	if sender_slot != "Someone" and sender_slot not in summary_games_with_checks:
+		summary_games_with_checks.append(sender_slot)
+
+	var receiver_slot := get_slot_from_id(item.receiver_id)
+	if sender_slot in ["Jigsaw", "K-ON!", "DOOM"] and sender_slot == receiver_slot:
+		return
+
 	var game_name := sender_slot
 	if sender_slot != "Someone":
 		game_name = get_full_game_name(sender_slot)
@@ -355,6 +377,17 @@ func append_item_summary(item: LogMessage_Item) -> void:
 func finalize_summary() -> void:
 	summary_finalized = true
 	if summary_file != null:
+		for slot_name in summary_connected_games:
+			if slot_name in summary_games_with_checks:
+				continue
+
+			var game_name := get_full_game_name(slot_name)
+			if game_name != summary_last_game:
+				summary_file.store_line("")
+				summary_file.store_line("# {0}".format([game_name]))
+				summary_last_game = game_name
+			summary_file.store_line("-# No new items")
+
 		summary_file.flush()
 		summary_file.close()
 		summary_file = null
