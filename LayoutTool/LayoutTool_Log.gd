@@ -35,7 +35,7 @@ func print_item(log_message: LogMessage_Item):
 	var item_color
 	if log_message.flags == 0: #filler
 		item_color = Counter.settings.log_item_color_filler.to_html()
-	elif log_message.flags == 1: #progression
+	elif log_message.flags == 1 or log_message.flags == 3: #progression
 		item_color = Counter.settings.log_item_color_prog.to_html()
 	elif log_message.flags == 2: #useful
 		item_color = Counter.settings.log_item_color_useful.to_html()
