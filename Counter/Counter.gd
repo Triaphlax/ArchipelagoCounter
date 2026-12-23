@@ -1,5 +1,9 @@
 extends Node
 
+const WORLD_CONNECTION_FILLER_TIER := 0
+const WORLD_CONNECTION_USEFUL_TIER := 1
+const WORLD_CONNECTION_PROGRESSION_TIER := 2
+
 signal update
 signal timer_update
 signal timers_pause_state_changed
@@ -34,10 +38,13 @@ var active_players: Array = []
 var global_timer_started := false
 var timers_paused := false
 var summary_file: FileAccess
+var world_connections_file: FileAccess
 var summary_finalized := true
 var summary_last_game := ""
+var world_connections_last_world := ""
 var summary_connected_games: Array[String] = []
 var summary_games_with_checks: Array[String] = []
+var world_connection_item_tiers: Dictionary = {}
 
 var checksums := {}
 var playerNames: Array = []
@@ -299,6 +306,7 @@ func log_update(update: Socket.Update):
 		var item := log_object as LogMessage_Item
 		populate_item_names(item)
 		append_item_summary(item)
+		append_world_connection(item)
 
 	process_log_entry(log_object)
 	
@@ -307,29 +315,46 @@ func log_update(update: Socket.Update):
 
 
 func start_summary() -> void:
-	var summary_directory := OS.get_executable_path().get_base_dir().path_join("Backups").path_join("Summaries")
-	if not DirAccess.dir_exists_absolute(summary_directory):
-		var directory_error := DirAccess.make_dir_recursive_absolute(summary_directory)
+	var backups_directory := OS.get_executable_path().get_base_dir().path_join("Backups")
+	var summary_directory := backups_directory.path_join("Summaries")
+	var world_connections_directory := backups_directory.path_join("WorldConnections")
+	for directory in [summary_directory, world_connections_directory]:
+		if DirAccess.dir_exists_absolute(directory):
+			continue
+		var directory_error := DirAccess.make_dir_recursive_absolute(directory)
 		if directory_error != OK:
-			push_error("Could not create summary directory '{0}': {1}".format([summary_directory, error_string(directory_error)]))
+			push_error("Could not create summary directory '{0}': {1}".format([directory, error_string(directory_error)]))
 			return
 
-	var timestamp := Time.get_datetime_string_from_system().replace(":", "-")
-	var summary_path := summary_directory.path_join("Summary_{0}.txt".format([timestamp]))
-	var suffix := 1
-	while FileAccess.file_exists(summary_path):
-		summary_path = summary_directory.path_join("Summary_{0}_{1}.txt".format([timestamp, suffix]))
-		suffix += 1
-
-	summary_file = FileAccess.open(summary_path, FileAccess.WRITE)
+	summary_file = open_timestamped_file(summary_directory, "Summary")
 	if summary_file == null:
-		push_error("Could not create summary file '{0}': {1}".format([summary_path, error_string(FileAccess.get_open_error())]))
+		return
+
+	world_connections_file = open_timestamped_file(world_connections_directory, "WorldConnections")
+	if world_connections_file == null:
+		summary_file.close()
+		summary_file = null
 		return
 
 	summary_last_game = ""
+	world_connections_last_world = ""
 	summary_finalized = false
 	summary_connected_games.clear()
 	summary_games_with_checks.clear()
+
+
+func open_timestamped_file(directory: String, prefix: String) -> FileAccess:
+	var timestamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var file_path := directory.path_join("{0}_{1}.txt".format([prefix, timestamp]))
+	var suffix := 1
+	while FileAccess.file_exists(file_path):
+		file_path = directory.path_join("{0}_{1}_{2}.txt".format([prefix, timestamp, suffix]))
+		suffix += 1
+
+	var file := FileAccess.open(file_path, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not create file '{0}': {1}".format([file_path, error_string(FileAccess.get_open_error())]))
+	return file
 
 
 func record_summary_connection(slot_name: String) -> void:
@@ -374,6 +399,62 @@ func append_item_summary(item: LogMessage_Item) -> void:
 		push_error("Could not write an item to the active summary: {0}".format([error_string(summary_file.get_error())]))
 
 
+func append_world_connection(item: LogMessage_Item) -> void:
+	if summary_finalized or world_connections_file == null:
+		return
+
+	var marker := observe_world_connection(item)
+	if marker.is_empty():
+		return
+
+	var sender_slot := get_slot_from_id(item.sender_id)
+	var receiver_slot := get_slot_from_id(item.receiver_id)
+	var world_name := get_full_game_name(sender_slot)
+	if world_name != world_connections_last_world:
+		world_connections_file.store_line("")
+		world_connections_file.store_line("# {0}".format([world_name]))
+		world_connections_last_world = world_name
+
+	var location := item.location_name if not item.location_name.is_empty() else "ID {0}".format([item.location_id])
+	var item_name := item.item_name if not item.item_name.is_empty() else "ID {0}".format([item.item_id])
+	var receiver_game := get_full_game_name(receiver_slot)
+	world_connections_file.store_line("{0} **{1}** - {2} for _{3}_".format([marker, location, item_name, receiver_game]))
+	world_connections_file.flush()
+	if world_connections_file.get_error() != OK:
+		push_error("Could not write an item to the active world connections file: {0}".format([error_string(world_connections_file.get_error())]))
+
+
+func observe_world_connection(item: LogMessage_Item) -> String:
+	var sender_slot := get_slot_from_id(item.sender_id)
+	var receiver_slot := get_slot_from_id(item.receiver_id)
+	if sender_slot == "Someone" or receiver_slot == "Someone" or settings == null:
+		return ""
+
+	var world_game: String = settings.games.get(sender_slot, "")
+	var item_game: String = settings.games.get(receiver_slot, "")
+	if world_game.is_empty() or item_game.is_empty() or world_game == item_game:
+		return ""
+
+	var item_tier := WORLD_CONNECTION_FILLER_TIER
+	if (item.flags & 1) != 0:
+		item_tier = WORLD_CONNECTION_PROGRESSION_TIER
+	elif (item.flags & 2) != 0:
+		item_tier = WORLD_CONNECTION_USEFUL_TIER
+
+	var item_tiers: Dictionary = world_connection_item_tiers.get(world_game, {})
+	if not item_tiers.has(item_game):
+		item_tiers[item_game] = item_tier
+		world_connection_item_tiers[world_game] = item_tiers
+		return ":small_red_triangle:"
+
+	var previous_tier: int = item_tiers[item_game]
+	if item_tier > previous_tier:
+		item_tiers[item_game] = item_tier
+		world_connection_item_tiers[world_game] = item_tiers
+		return ":small_blue_diamond:"
+	return "-# :black_small_square:"
+
+
 func finalize_summary() -> void:
 	summary_finalized = true
 	if summary_file != null:
@@ -391,6 +472,10 @@ func finalize_summary() -> void:
 		summary_file.flush()
 		summary_file.close()
 		summary_file = null
+	if world_connections_file != null:
+		world_connections_file.flush()
+		world_connections_file.close()
+		world_connections_file = null
 
 
 func populate_item_names(item: LogMessage_Item) -> void:
@@ -527,9 +612,12 @@ func load_save():
 
 
 func process_save():
+	world_connection_item_tiers.clear()
 	for log in save.log:
 		if log is LogMessage_Item:
-			populate_item_names(log as LogMessage_Item)
+			var item := log as LogMessage_Item
+			populate_item_names(item)
+			observe_world_connection(item)
 		process_log_entry(log)
 
 
